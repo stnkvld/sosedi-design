@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 164" role="img" aria-labelledby="t"><title id="t">Жёлтый дуплекс. У своих дверей здороваются двое соседей — девушка и парень</title>
+<path fill="#F3C84F" d="M21 62 65 25h110l44 37v81H21z"/>
+<path fill="#E0A936" d="M120 60h99v83h-99z"/><path fill="#FFE28C" d="M28 63 66 31h108l37 32z"/>
+<path fill="#315A48" d="M12 64 59 19q3-3 8-3h104q5 0 9 4l48 44-6 7-52-43H69L19 71z"/><path fill="#456F54" d="M151 17V5h15v12z"/>
+<path fill="#FDF4D7" d="M37 77h24v24H37zm141 0h24v24h-24z"/><path fill="#719A91" d="M41 81h7v15h-7zm10 0h6v15h-6zm131 0h7v15h-7zm10 0h6v15h-6z"/>
+<path fill="#38634D" d="M74 80q0-6 6-6h16q6 0 6 6v63H74zm64 0q0-6 6-6h16q6 0 6 6v63h-28z"/>
+<path stroke="#FFE69A" stroke-width="3" d="M97 108v5m46-5v5"/><path stroke="#D7A638" stroke-width="2" d="M120 69v71"/>
+<path d="M8 145q112-5 224 0" fill="none" stroke="#8AAA7E" stroke-width="5" stroke-linecap="round"/>
+<!-- At the left entrance, the neighbour faces right and raises her hand. -->
+<path fill="#333A31" d="M63 99c-6-12-2-23 8-25 11-3 19 4 18 15l-2 12-4 6H63z"/>
+<path fill="#D8936B" d="M72 87q6 1 11-5l3 4 3 5-3 1q0 7-6 7v5l-9-1 2-7z"/>
+<circle cx="83" cy="89" r="1.2" fill="#263C33"/><path fill="#B95841" d="M67 100q8 3 15 0l9 22 4 9H62z"/>
+<path fill="none" stroke="#D8936B" stroke-width="6" stroke-linecap="round" d="m83 104 12 7 10-14m-38 8-7 19"/>
+<path fill="#D8936B" d="M101 99q-3-7-1-9l3 3 2-9q2-2 2 1l-1 6 3-5q3-1 1 3l-3 8z"/>
+<path fill="#26483A" d="m66 130 9-1-2 17H62zm12 0h10l4 16H80z"/>
+<!-- The neighbour at the right entrance waves back. -->
+<path fill="#865238" d="M153 87q-5-14 9-17 12-2 16 7l-3 12-5 7h-13z"/><path fill="#EAB38A" d="m155 83 4-5q5 4 11 3l1 12-5 5 2 6-10 1v-8q-6-1-6-7l-3-1z"/><circle cx="155" cy="86" r="1.2" fill="#273D32"/>
+<path fill="#628778" d="M156 101q6 1 12-2l8 5 1 21-26 1 1-19z"/><path stroke="#EAB38A" stroke-width="6" stroke-linecap="round" fill="none" d="m154 105-12 6-10-15m42 10 6 17"/>
+<path fill="#EAB38A" d="m135 98-6-4-3-7q-1-3 1-3l4 6-2-9q1-3 3 0l3 11 2-3q3 0 1 4z"/>
+<path fill="#294C40" d="m152 124 24-1 1 23h-9l-5-15-3 15h-10z"/>
+<path d="m109 79 2-4m11 3-1-5m10 7 2-4" stroke="#52725A" fill="none" stroke-linecap="round" stroke-width="2.4"/>
+</svg>

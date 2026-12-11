@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="128" viewBox="0 0 320 128">
+  <title>Освещение</title>
+  <path fill="#204839" d="M0 0h320v128H0z"/>
+  <path fill="#305f4a" d="M0 64q21-18 40-8 17-27 44-10 21-12 39 9 14-9 26 3 23-13 40 4 23-27 48-11 18-19 38-7 22-22 45-12v96H0z"/>
+  <path fill="#162f25" d="M0 90q58-5 107 1 76-10 112 2 53 9 101-4v39H0z"/>
+  <path fill="#fbe5bf" d="M33 15a10 10 0 1 0 13 12 11 11 0 0 1-13-12Z"/>
+  <path fill="#bfd9a6" d="m65 16 1.3 3.3 3.3 1.3-3.3 1.2L65 25l-1.2-3.2-3.3-1.2 3.3-1.3zm192 8 1 2.7 3 1-3 1-1 3-1-3-3-1 3-1z"/>
+  <g fill="#fbe5bf"><circle cx="211" cy="16" r="1.3"/><circle cx="286" cy="36" r="1.5"/><circle cx="150" cy="23" r="1"/></g>
+  <path fill="#556358" d="M137 128c-13-15 4-24 14-28 8-4 2-6-7-7 22-2 34 3 23 10-15 9-14 16 14 25z"/>
+  <g fill="none" stroke="#bfd9a6" stroke-width="3" stroke-linecap="round">
+    <path d="M16 93v13m11-12v12m11-12v13m11-13v13m11-12v13M9 98l57 2m192-15v13m10-14v13m10-15v15m10-16v15m10-16v15m10-17v16m-57-4 65-7"/>
+  </g>
+  <g fill="#f3c84f" opacity=".17"><circle cx="111" cy="47" r="31"/><circle cx="206" cy="63" r="23"/></g>
+  <g fill="#f3c84f" opacity=".24"><circle cx="111" cy="47" r="22"/><circle cx="206" cy="63" r="16"/></g>
+  <g stroke="#162f25" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#fbe5bf" d="m99 39 4 18q8 6 16 0l4-18z"/>
+    <path fill="#162f25" d="m96 39 15-10 15 10z"/>
+    <path fill="none" d="M111 58v46m-5 0h10m-5-74v-5"/>
+    <path fill="#fbe5bf" d="m197 56 3 13q6 5 12 0l3-13z"/>
+    <path fill="#162f25" d="m196 56 10-8 11 8z"/>
+    <path fill="none" d="M206 70v24m-4 0h8m-4-46v-3"/>
+  </g>
+  <path fill="#f3c84f" d="M108 43h6v11h-6zm96 17h4v7h-4z"/>
+</svg>

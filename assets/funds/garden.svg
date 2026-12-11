@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="128" viewBox="0 0 320 128">
+  <title>Озеленение</title>
+  <path fill="#dceace" d="M0 0h320v128H0z"/>
+  <circle cx="250" cy="29" r="13" fill="#f3c84f"/>
+  <path fill="#bfd9a6" d="M0 85q56-30 112-10 35 11 72 9 59-5 136-40v84H0z"/>
+  <path fill="#305f4a" d="M0 115q62-27 132-14 64 12 109 2 41-8 79-5v30H0z"/>
+  <g transform="rotate(-12 184 69)" stroke-linejoin="round">
+    <path fill="none" stroke="#204839" stroke-width="7" d="M191 47q28-19 37-3 10 19-18 29"/>
+    <path fill="#f6a34b" d="m159 69-26-24-5 4 26 40z"/>
+    <path fill="#714218" d="m123 50 11-12 4 3-11 13z"/>
+    <path fill="#f6a34b" d="m157 49 47-1 7 40q1 7-8 8h-41q-11 0-10-10z"/>
+    <path fill="#714218" d="M156 49q22-8 49-1-17 8-49 1Z"/>
+    <path fill="#fbe5bf" d="M165 61q13 1 27-1l1 4q-14 3-29 1z"/>
+  </g>
+  <g fill="#305265"><path d="M115 57q0 7-5 8-4-2 5-8zm-9 8q-1 8-6 8-3-2 6-8zm9 1q2 7-3 9-4 0 3-9z"/></g>
+  <g fill="#204839"><path d="M82 100q-2-13-15-20 13-4 18 11-1-18 11-24 3 14-9 27v9zm144 8q0-14-11-20 11-2 14 11 2-19 14-22-1 15-12 22v9z"/></g>
+  <g stroke="#204839" stroke-width="3" stroke-linecap="round"><path d="M45 110q4-16 2-27m226 15q1-15 6-25"/></g>
+  <g fill="#fffdf7"><path d="M46 81q-11-7-8-13 6-4 10 4 5-8 10-5 6 4-1 10 9 1 5 7-4 5-12 0-7 8-12 3-3-4 8-6Z"/><path d="M278 71q-10-5-7-10 4-3 8 3 1-8 7-7 5 2 1 9 8-2 8 4-1 5-10 4-3 6-8 4-4-2 1-7Z"/></g>
+  <g fill="#f3c84f"><circle cx="49" cy="78" r="4"/><circle cx="282" cy="69" r="3.5"/></g>
+</svg>

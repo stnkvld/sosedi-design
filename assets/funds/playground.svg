@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="128" viewBox="0 0 320 128">
+  <title>Детская площадка</title>
+  <path fill="#dce9ee" d="M0 0h320v128H0z"/>
+  <circle cx="53" cy="28" r="15" fill="#f3c84f"/>
+  <path fill="#fffdf7" d="M225 26q0-6 7-7 4-9 12-5 7-1 9 6 8-1 10 6z"/>
+  <path fill="#bfd9a6" d="M0 92q38-20 83-9 49 8 99-4 49-11 82 1 26 8 56-7v55H0Z"/>
+  <path fill="#dceace" d="M0 113q63-10 121-3 52 4 99-4 48-6 100 1v21H0z"/>
+  <path fill="#305f4a" d="M4 93q0-13 12-15-2-13 9-19 12-8 23 1 12 5 10 18 11 2 12 13z"/>
+  <path fill="#204839" d="M36 97V75h3v22z"/>
+  <ellipse cx="164" cy="106" rx="96" ry="5" fill="#bfd9a6"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#204839" stroke-width="5" d="m195 42-8 60m45-60 12 60"/>
+    <path stroke="#305265" stroke-width="2.5" d="m203 45-1 35m20-35-1 35"/>
+    <path stroke="#714218" stroke-width="5" d="M199 81q13 3 24 0"/>
+    <path stroke="#714218" stroke-width="5" d="M157 44h78m-103 2v56m27-55v55"/>
+    <path stroke="#714218" stroke-width="3" d="M132 71h27m-27 9h27m-27 9h27"/>
+  </g>
+  <path fill="#f6a34b" d="M122 45q13-16 22-27 11 12 25 27z"/>
+  <path fill="#853b2c" d="m144 18 26 27h-11z"/>
+  <path fill="#f3c84f" d="M122 55h39v11h-39z"/>
+  <path fill="#f6a34b" d="M128 62c-16 0-24 8-34 23-7 11-13 15-28 14l-3 7c20 4 31-1 43-18 8-12 12-17 22-18z"/>
+  <path fill="none" stroke="#fffdf7" stroke-linecap="round" stroke-width="2.5" d="M71 102q17 2 28-16"/>
+  <g transform="translate(270 101) rotate(-21)"><circle r="11" fill="#fffdf7"/><path fill="#f6a34b" d="M-6-9q9 8-1 17-9-7 1-17zm10-1q10 7 5 15 1-9-5-15z"/></g>
+</svg>

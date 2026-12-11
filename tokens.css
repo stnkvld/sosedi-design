@@ -1,0 +1,67 @@
+@font-face {
+  font-family: Manrope;
+  src: url("assets/Manrope.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  --forest-900: #24271d;
+  --forest-800: #204839;
+  --forest-700: #305f4a;
+  --moss-100: #edf3d7;
+  --moss-200: #bfd9a6;
+  --lime-300: #c6f052;
+  --paper-50: #fffef9;
+  --paper-100: #f6f5ee;
+  --paper-200: #edede3;
+  --sand-300: #dedfd3;
+  --slate-600: #5e6257;
+  --apricot-400: #f6a34b;
+  --ochre-100: #fbe5bf;
+  --ochre-800: #714218;
+  --clay-100: #f6dfd6;
+  --clay-800: #853b2c;
+  --sky-100: #dce9ee;
+  --sky-800: #305265;
+  --white: #ffffff;
+  --bg: var(--paper-100);
+  --surface: var(--paper-50);
+  --ink: var(--forest-900);
+  --muted: var(--slate-600);
+  --border: var(--sand-300);
+  --action: var(--lime-300);
+  --action-hover: #b7e43f;
+  --on-action: var(--ink);
+  --brand-warm: var(--apricot-400);
+  --accent: var(--lime-300);
+  --success-bg: var(--moss-100);
+  --success-ink: var(--forest-800);
+  --warning-bg: var(--ochre-100);
+  --warning-ink: var(--ochre-800);
+  --danger-bg: var(--clay-100);
+  --danger-ink: var(--clay-800);
+  --info-bg: var(--sky-100);
+  --info-ink: var(--sky-800);
+  --focus: #546b12;
+  --track: var(--paper-200);
+  --disabled-bg: var(--paper-200);
+  --disabled-ink: var(--slate-600);
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s12: 48px;
+  --r-control: 12px;
+  --r-card: 20px;
+  --r-panel: 28px;
+  --r-pill: 999px;
+  --font: Manrope, system-ui, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+:root {
+  --duplex-yellow: #f3c84f;
+}
