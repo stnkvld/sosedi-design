@@ -20,6 +20,7 @@ const kinds = {
     icon: "gift",
     color: "peach",
   },
+  sale: { label: "Продажа", section: "Продажа", icon: "bag", color: "sage" },
   auction: {
     label: "Аукцион",
     section: "Аукционы",
@@ -40,16 +41,20 @@ Object.assign(paths, {
   hammer: "m9 4 3-3 8 8-3 3z M7 11l4-5m2 3-4 5-3-3z M12 12l8 7-2 2-8-7 M3 21h7",
 });
 const people = {
-  anna: { name: "Анна Белова", initials: "АБ", contact: "@sosedi_demo_anna" },
+  anna: {
+    firstName: "Анна",
+    lastName: "Белова",
+    contact: "@sosedi_demo_anna",
+  },
   maria: {
-    name: "Мария Соколова",
-    initials: "МС",
+    firstName: "Мария",
+    lastName: "Соколова",
     contact: "@sosedi_demo_maria",
     editor: true,
   },
   ivan: {
-    name: "Иван Орлов",
-    initials: "ИО",
+    firstName: "Иван",
+    lastName: "Орлов",
     contact: "@sosedi_demo_ivan",
     moderator: true,
   },
@@ -57,6 +62,27 @@ const people = {
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
 const dbKey = "sosedi-mvp1-atlas-v1";
+const catalogRoutes = {
+  service: "catalog",
+  place: "places",
+  give: "give",
+  sale: "sale",
+  auction: "auctions",
+};
+function sampleSale(now = Date.now()) {
+  return {
+    id: "junior-bike",
+    kind: "sale",
+    title: "Подростковый велосипед",
+    owner: "ivan",
+    created: now - 0.75 * HOUR,
+    category: "Спорт и досуг",
+    subcategory: "Велосипеды",
+    price: 6500,
+    image: "assets/junior-bike.webp",
+    text: "Колёса 24 дюйма. Тормоза работают, седло регулируется. Можно посмотреть вечером.",
+  };
+}
 function initialCommunity() {
   const now = Date.now();
   function post(id, kind, title, owner, age, properties) {
@@ -66,6 +92,7 @@ function initialCommunity() {
     actor: "anna",
     joined: {},
     catalogPaths: [],
+    categorySuggestions: [],
     participated: {},
     entries: [
       post("jessie", "pet", "Джесси", "maria", 54, {
@@ -90,6 +117,13 @@ function initialCommunity() {
         where: "У северной калитки",
         when: now - 4 * HOUR,
         text: "На Джесси синий ошейник. Если встретите её на прогулке, напишите мне.",
+        comments: [
+          {
+            author: "ivan",
+            created: now - 2 * HOUR,
+            text: "Около 17:00 видел похожую собаку у тропы к пруду.",
+          },
+        ],
       }),
       post("light", "fund", "Свет у калитки", "maria", 26, {
         image: "assets/funds/lighting.svg",
@@ -110,6 +144,8 @@ function initialCommunity() {
         account: "Анна Б. · СБП · демонстрационные реквизиты",
       }),
       post("sofa", "auction", "Диван для веранды", "ivan", 2, {
+        category: "Дом и сад",
+        subcategory: "Мебель",
         image: "assets/sofa.webp",
         text: "Рыжий вельветовый диван в хорошем состоянии. Забрать можно на выходных.",
         end: now + DAY,
@@ -130,8 +166,11 @@ function initialCommunity() {
         approved: true,
       }),
       post("plants", "give", "Рассада мяты", "anna", 5, {
+        category: "Дом и сад",
+        subcategory: "Сад и растения",
         text: "Остались три горшочка с мятой. Заходите за ними после шести.",
       }),
+      sampleSale(now),
       post("park", "place", "Тропа у пруда", "ivan", 1, {
         category: "Прогулки",
         subcategory: "Парки и тропы",
@@ -156,18 +195,26 @@ function initialCommunity() {
   };
 }
 function applyCatalogDefaults(saved) {
+  if (saved.categorySuggestions) return saved;
   const examples = initialCommunity().entries;
   saved.catalogPaths ||= [];
   for (const e of saved.entries) {
-    if (e.kind !== "service" && e.kind !== "place") continue;
-    e.category = cleanLabel(e.category) || "Другое";
-    if (!e.subcategory) {
-      const example = examples.find(
-        (item) => item.id === e.id && item.category === e.category,
-      );
-      e.subcategory = example?.subcategory || "Другое";
+    if (!Object.hasOwn(catalogRoutes, e.kind)) continue;
+    const example = examples.find((item) => item.id === e.id);
+    e.category = cleanLabel(e.category) || example?.category || "Другое";
+    e.subcategory =
+      cleanLabel(e.subcategory) ||
+      (example?.category === e.category && example.subcategory) ||
+      "Другое";
+    if (e.kind === "service" || e.kind === "place") {
+      saved.catalogPaths.push({
+        kind: e.kind,
+        category: e.category,
+        subcategory: e.subcategory,
+      });
     }
   }
+  saved.categorySuggestions = [];
   return saved;
 }
 function cleanLabel(value) {
@@ -179,8 +226,11 @@ function cleanLabel(value) {
 function loadCommunity() {
   try {
     const saved = JSON.parse(localStorage.getItem(dbKey));
-    if (saved && people[saved.actor] && Array.isArray(saved.entries))
+    if (saved && people[saved.actor] && Array.isArray(saved.entries)) {
+      if (!saved.entries.some((e) => e.id === "junior-bike"))
+        saved.entries.push(sampleSale());
       return applyCatalogDefaults(saved);
+    }
   } catch {
     /* Private browsing can disable local storage. */
   }
@@ -197,16 +247,23 @@ function saveCommunity() {
   }
 }
 const person = () => people[community.actor];
+const residentProfile = (id) => community.profiles?.[id] || people[id];
+const profileName = ({ firstName, lastName }) =>
+  [firstName, lastName].filter(Boolean).join(" ");
+const profileInitials = ({ firstName, lastName }) =>
+  [firstName, lastName].map((name) => [...name][0] || "").join("").toUpperCase();
+const residentName = (id) => profileName(residentProfile(id));
 const entry = (id) => community.entries.find((e) => e.id === id);
 const isOwner = (e) => e.owner === community.actor;
 const publicEntry = (e) => !e.removed && (e.kind !== "service" || e.approved);
 const byNewest = (a, b) => b.created - a.created || a.id.localeCompare(b.id);
 const byDeadline = (a, b) => a.end - b.end || byNewest(a, b);
 const published = () => community.entries.filter(publicEntry).sort(byNewest);
+const hiddenFeedKinds = () => community.feedHidden?.[community.actor] || [];
 const participated = (e) =>
   (community.participated[community.actor] || []).includes(e.id);
 const openFund = (e) => !e.report && e.raised < e.goal && e.end > Date.now();
-const openAuction = (e) => e.end > Date.now();
+const openAuction = (e) => !e.closedAt && e.end > Date.now();
 function bannerEvent() {
   const feed = published();
   return (
@@ -231,6 +288,8 @@ function kindStatus(e) {
           : "Ожидается отчёт";
     case "give":
       return e.given ? "Отдано" : "Можно забрать";
+    case "sale":
+      return e.sold ? "Продано" : "В продаже";
     case "auction":
       return openAuction(e) ? "Идут торги" : "Завершён";
     case "service":
@@ -252,7 +311,7 @@ function when(ms, withTime = true) {
     : day;
 }
 const postLink = (e) => go("post/" + encodeURIComponent(e.id));
-const authorName = (e) => people[e.owner].name;
+const authorName = (e) => residentName(e.owner);
 const newId = () => crypto.randomUUID();
 
 const supportContact = "@sosedi_demo_support";

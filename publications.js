@@ -12,13 +12,15 @@ function input(label, name, type = "text", attrs = "", required = true) {
     "></label>"
   );
 }
-function textarea(label, name, value = "") {
+function textarea(label, name, value = "", maxlength = "") {
   return (
     '<label class="field"><span>' +
     label +
     '</span><textarea rows="3" name="' +
     name +
-    '" required>' +
+    '"' +
+    (maxlength ? ' maxlength="' + maxlength + '"' : "") +
+    " required>" +
     esc(value) +
     "</textarea></label>"
   );
@@ -135,6 +137,7 @@ function newPost(kind, context, child) {
     service: "Предложить услугу",
     fund: "Новый сбор",
     give: "Отдать вещь",
+    sale: "Новое объявление о продаже",
     auction: "Новый аукцион",
     place: "Новая рекомендация",
     news: "Написать новость",
@@ -157,6 +160,8 @@ function newPost(kind, context, child) {
           "text",
           'maxlength="100"',
         );
+  if (Object.hasOwn(catalogRoutes, kind))
+    fields += classificationFields(kind, context, child);
   switch (kind) {
     case "pet":
       fields +=
@@ -174,7 +179,6 @@ function newPost(kind, context, child) {
       break;
     case "service":
       fields +=
-        classificationFields("service", context, child) +
         textarea("Описание работы", "text") +
         input(
           "Цена или условия",
@@ -196,6 +200,18 @@ function newPost(kind, context, child) {
     case "give":
       fields += photoInput + textarea("Описание", "text") + contactField;
       break;
+    case "sale":
+      fields +=
+        photoInput +
+        textarea("Описание", "text") +
+        input(
+          "Цена, ₽",
+          "price",
+          "number",
+          'min="0.01" step="0.01" inputmode="decimal"',
+        ) +
+        contactField;
+      break;
     case "auction":
       fields +=
         photoInput +
@@ -205,7 +221,6 @@ function newPost(kind, context, child) {
       break;
     case "place":
       fields +=
-        classificationFields("place", context, child) +
         textarea("Почему рекомендуете", "text") +
         contactInput(
           "",
@@ -235,6 +250,61 @@ function newPost(kind, context, child) {
       'data-task="new"',
       'data-task="new" data-context="' + esc(context || "") + '"',
     ),
+  );
+}
+function lostComments(e) {
+  const comments = e.comments || [];
+  return (
+    '<section class="block" data-comments aria-label="Комментарии">' +
+    section("Комментарии", '<span class="comment-count">' + comments.length + "</span>") +
+    (comments.length
+      ? '<ol class="comment-list">' +
+        comments
+          .map(
+            (comment) =>
+              '<li><div class="comment-by"><strong>' +
+              esc(residentName(comment.author)) +
+              "</strong><time>" +
+              when(comment.created) +
+              '</time></div><p class="post-text">' +
+              esc(comment.text) +
+              "</p></li>",
+          )
+          .join("") +
+        "</ol>"
+      : notice("Комментариев пока нет")) +
+    form(
+      "comment",
+      e.id,
+      textarea("Ваш комментарий", "text", "", 1000),
+      "Отправить комментарий",
+    ) +
+    "</section>"
+  );
+}
+function classificationRows(e) {
+  return (
+    row("Категория", esc(e.category)) +
+    row("Подкатегория", esc(e.subcategory))
+  );
+}
+function auctionConfirmation(e) {
+  const last = e.bids.at(-1);
+  return form(
+    "close-auction",
+    e.id,
+    last
+      ? notice(
+          "Сейчас лидирует " + esc(residentName(last.actor)),
+          "Максимальная ставка " +
+            money(last.amount) +
+            ". Победит тот, чья ставка будет максимальной в момент завершения.",
+        )
+      : notice(
+          "Ставок пока нет",
+          "Если до подтверждения никто не сделает ставку, торги завершатся без победителя.",
+        ),
+    "Подтвердить завершение",
   );
 }
 function postDetails(e) {
@@ -269,6 +339,7 @@ function postDetails(e) {
             : contactLink(
                 e.contact || entry(e.pet)?.contact || personContact(e.owner),
               ),
+        lostComments(e),
       );
       break;
     }
@@ -293,8 +364,7 @@ function postDetails(e) {
     case "service":
       extra = block(
         infoBox(
-          row("Категория", esc(e.category)),
-          row("Подкатегория", esc(e.subcategory)),
+          classificationRows(e),
           row("Цена", esc(e.price)),
         ),
         owner
@@ -312,24 +382,47 @@ function postDetails(e) {
       );
       break;
     case "give":
-      extra = e.given
-        ? badge("Отдано")
-        : owner
-          ? action("Отметить «Отдано»", "given", e.id)
-          : contactLink(e.contact || personContact(e.owner));
+      extra = block(
+        infoBox(classificationRows(e)),
+        e.given
+          ? badge("Отдано")
+          : owner
+            ? action("Отметить «Отдано»", "given", e.id)
+            : contactLink(e.contact || personContact(e.owner)),
+      );
+      break;
+    case "sale":
+      extra = block(
+        receipt("Цена", money(e.price)),
+        e.sold
+          ? ""
+          : owner
+            ? action("Отметить как продано", "sold", e.id, true)
+            : contactLink(e.contact || personContact(e.owner)),
+        infoBox(classificationRows(e)),
+      );
       break;
     case "auction": {
       const last = e.bids.at(-1),
         active = openAuction(e);
       extra = block(
-        receipt(
-          last ? "Максимальная ставка" : "Стартовая цена",
-          money(last?.amount ?? 1),
-        ),
+        active
+          ? receipt(
+              last ? "Максимальная ставка" : "Стартовая цена",
+              money(last?.amount ?? 1),
+            )
+          : last
+            ? receipt("Итоговая цена", money(last.amount))
+            : "",
         infoBox(
-          row("Окончание", when(e.end)),
+          classificationRows(e),
+          row(
+            e.closedAt ? "Завершён досрочно" : "Окончание",
+            when(e.closedAt || e.end),
+          ),
           row("Ставок", String(e.bids.length)),
         ),
+        last && active ? row("Лидирует", esc(residentName(last.actor))) : "",
         active && !owner
           ? form(
               "bid",
@@ -345,12 +438,11 @@ function postDetails(e) {
               "Сделать ставку",
             )
           : active
-            ? notice("Ваш лот", "Предложения соседей появятся здесь.")
+            ? action("Завершить аукцион", "confirm-auction", e.id, true)
             : notice(
                 last
-                  ? "Победитель · " + people[last.actor].name
+                  ? "Победитель · " + esc(residentName(last.actor))
                   : "Торги без ставок",
-                last ? "Итоговая цена " + money(last.amount) : "",
               ),
         !active && last && (owner || last.actor === community.actor)
           ? contactLink(
@@ -359,16 +451,12 @@ function postDetails(e) {
                 : e.contact || personContact(e.owner),
             )
           : "",
-        last && active ? row("Лидирует", people[last.actor].name) : "",
       );
       break;
     }
     case "place":
       extra = block(
-        infoBox(
-          row("Категория", esc(e.category)),
-          row("Подкатегория", esc(e.subcategory)),
-        ),
+        infoBox(classificationRows(e)),
         e.point ? linkButton("Показать на карте", go("map/" + e.id), true) : "",
         e.contact ? contactLink(e.contact) : "",
       );
@@ -378,6 +466,7 @@ function postDetails(e) {
     img
       ? '<img class="detail-picture ' +
           kinds[e.kind].color +
+          (e.kind === "sale" ? " sale-picture" : "") +
           '" src="' +
           esc(img) +
           '" alt="' +
@@ -427,8 +516,14 @@ function moderationBody() {
       (e.kind === "service" && (!e.approved || e.revision)) ||
       (e.kind === "fund" && e.reports?.length && !e.removed),
   );
+  const suggestions = community.categorySuggestions.filter((s) => !s.status);
   return block(
     title("Модерация"),
+    section("Предложения категорий"),
+    suggestions.length
+      ? suggestions.map(categorySuggestionCard).join("")
+      : notice("Новых предложений нет"),
+    section("Услуги и обращения по сборам"),
     pending.length
       ? pending.map(feedCard).join("")
       : notice("Новых обращений нет"),

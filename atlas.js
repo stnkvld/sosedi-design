@@ -117,7 +117,7 @@ function demoPicker() {
           '"' +
           (community.actor === id ? " selected" : "") +
           ">" +
-          p.name +
+          esc(residentName(id)) +
           " · " +
           (p.editor ? "автор новостей" : p.moderator ? "модератор" : "житель") +
           "</option>",
@@ -194,6 +194,20 @@ function changePage(path) {
   if (go(path) === location.hash) route();
   else location.hash = go(path);
 }
+function openDialog(heading, description, contents) {
+  const dialog = document.createElement("dialog");
+  dialog.className = "screen-dialog";
+  dialog.setAttribute("aria-labelledby", "dialog-title");
+  dialog.innerHTML = block(
+    '<h2 id="dialog-title">' + heading + "</h2>",
+    description ? '<p class="dialog-context">' + description + "</p>" : "",
+    contents,
+    '<button class="btn alt" type="button" data-close-dialog>Отмена</button>',
+  );
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  gridApp.append(dialog);
+  dialog.showModal();
+}
 function actOn(cmd, id) {
   if (cmd === "join") {
     community.joined[community.actor] = true;
@@ -201,9 +215,38 @@ function actOn(cmd, id) {
     changePage(pagePath === "welcome" ? "home" : pagePath);
     return;
   }
+  if (!community.joined[community.actor]) return;
+  if (cmd === "filter-feed") {
+    openDialog("Фильтр ленты", "", feedFilterForm());
+    return;
+  }
+  if (cmd === "reset-feed") {
+    delete community.feedHidden?.[community.actor];
+    saveCommunity();
+    route();
+    gridApp.querySelector("[data-do='filter-feed']").focus();
+    return;
+  }
+  if (cmd === "approve-category" || cmd === "reject-category") {
+    const approve = cmd === "approve-category";
+    if (reviewCategorySuggestion(id, approve)) {
+      saveCommunity();
+      route();
+      toast(approve ? "Предложение опубликовано" : "Предложение отклонено");
+    }
+    return;
+  }
   const e = entry(id);
-  if (!e || !community.joined[community.actor]) return;
+  if (!e) return;
   switch (cmd) {
+    case "confirm-auction":
+      if (e.kind !== "auction" || !isOwner(e)) return;
+      if (!openAuction(e)) {
+        route();
+        return;
+      }
+      openDialog("Завершить аукцион?", esc(e.title), auctionConfirmation(e));
+      return;
     case "found":
       if (e.kind !== "lost" || !isOwner(e)) return;
       e.found = true;
@@ -211,6 +254,11 @@ function actOn(cmd, id) {
     case "given":
       if (e.kind !== "give" || !isOwner(e)) return;
       e.given = true;
+      break;
+    case "sold":
+      if (e.kind !== "sale" || !isOwner(e) || e.sold) return;
+      e.sold = true;
+      toast("Объявление отмечено как проданное");
       break;
     case "participate":
       if (e.kind !== "fund" || !openFund(e) || e.removed || participated(e))
@@ -265,9 +313,42 @@ function future(value) {
 async function submitForm(f) {
   const { task, id, context } = f.dataset;
   if (!community.joined[community.actor]) return;
-  const data = Object.fromEntries(new FormData(f));
+  const formData = new FormData(f);
+  const data = Object.fromEntries(formData);
   const e = entry(id);
   let next = pagePath;
+  if (task === "feed-filter" && id === community.actor) {
+    const visibleKinds = formData.getAll("feed-kind");
+    (community.feedHidden ||= {})[id] = Object.keys(feedKindLabels).filter(
+      (kind) => !visibleKinds.includes(kind),
+    );
+    saveCommunity();
+    f.closest("dialog").close();
+    route();
+    gridApp.querySelector("[data-do='filter-feed']").focus();
+    return;
+  }
+  if (task === "suggest-category" && Object.hasOwn(catalogRoutes, id)) {
+    submitCategorySuggestion(id, data);
+    saveCommunity();
+    f.closest("dialog").close();
+    toast("Предложение отправлено модератору");
+    return;
+  }
+  if (task === "comment" && e?.kind === "lost" && publicEntry(e)) {
+    const text = data.text.trim();
+    if (!text || text.length > 1000)
+      throw Error("Введите комментарий до 1000 символов.");
+    (e.comments ||= []).push({
+      author: community.actor,
+      created: Date.now(),
+      text,
+    });
+    saveCommunity();
+    f.closest("[data-comments]").outerHTML = lostComments(e);
+    toast("Комментарий опубликован");
+    return;
+  }
   if (data.contact && !contactDestination(data.contact))
     throw Error("Введите @username, ссылку t.me/username или номер телефона.");
   if (task === "new") {
@@ -294,6 +375,14 @@ async function submitForm(f) {
     }
     if (!p.text || (id !== "lost" && !p.title))
       throw Error("Заполните название и описание.");
+    if (id === "sale") {
+      const price = Number(data.price);
+      if (!(price > 0) || !Number.isSafeInteger(Math.round(price * 100)))
+        throw Error("Укажите цену в рублях больше нуля.");
+      if (!data.image?.size || !p.contact)
+        throw Error("Добавьте фотографию и контакт для связи.");
+      p.price = price;
+    }
     if (data.image?.size) p.image = await smallImage(data.image);
     if (data.end) p.end = future(data.end);
     if (id === "auction") p.bids = [];
@@ -319,10 +408,8 @@ async function submitForm(f) {
         throw Error("Укажите точку на карте или снимите отметку.");
       p.point = data.point.split(",").map(Number);
     }
-    if (id === "service" || id === "place") {
+    if (Object.hasOwn(catalogRoutes, id))
       Object.assign(p, readClassification(f, id));
-      rememberPath(id, p);
-    }
     community.entries.push(p);
     next =
       id === "pet" && context === "lost" ? "new/lost/" + p.id : "post/" + p.id;
@@ -336,10 +423,18 @@ async function submitForm(f) {
     if (!revision.title || !revision.text)
       throw Error("Заполните название и описание.");
     if (data.image?.size) revision.image = await smallImage(data.image);
-    rememberPath("service", revision);
     if (e.approved) e.revision = { ...e.revision, ...revision };
     else Object.assign(e, revision);
     next = "post/" + e.id;
+  } else if (task === "close-auction" && e?.kind === "auction" && isOwner(e)) {
+    const now = Date.now();
+    if (e.closedAt || now >= e.end) {
+      route();
+      toast("Торги уже завершены");
+      return;
+    }
+    e.closedAt = now;
+    toast("Аукцион завершён");
   } else if (task === "bid" && e?.kind === "auction" && !isOwner(e)) {
     if (!openAuction(e)) {
       route();
@@ -382,6 +477,15 @@ async function submitForm(f) {
       name: data.proof.name,
       file: await readFile(data.proof),
     };
+  } else if (task === "profile-name" && id === community.actor) {
+    const firstName = cleanLabel(data.firstName);
+    const lastName = cleanLabel(data.lastName);
+    if (!firstName) throw Error("Введите имя.");
+    if (firstName.length > 80 || lastName.length > 80)
+      throw Error("В каждом поле должно быть до 80 символов.");
+    (community.profiles ||= {})[id] = { firstName, lastName };
+    next = "profile";
+    toast("Имя сохранено");
   } else if (task === "profile-contact" && id === community.actor) {
     community.contacts ||= {};
     community.contacts[id] = data.contact.trim();
@@ -407,6 +511,19 @@ document.addEventListener("click", (event) => {
   if (button.hasAttribute("data-back")) {
     if (history.state?.fromAtlas) history.back();
     else changePage("home");
+    return;
+  }
+  if (button.hasAttribute("data-close-dialog")) {
+    button.closest("dialog").close();
+    return;
+  }
+  if (button.hasAttribute("data-suggest-category")) {
+    const kind = button.dataset.suggestCategory;
+    openDialog(
+      "Предложить новую категорию",
+      kinds[kind].section,
+      categorySuggestionForm(kind, button.dataset.parentCategory),
+    );
     return;
   }
   if (button.matches(".card-link")) previousScroll = window.scrollY;
@@ -436,11 +553,11 @@ document.addEventListener("input", ({ target }) => {
     results.hidden = !searching;
     results.innerHTML = searching ? listItems("service", target.value) : "";
   }
-  if (target.name === "newCategory") updateClassification(target);
 });
 document.addEventListener("change", ({ target }) => {
-  if (target.name === "category" || target.name === "subcategory")
-    updateClassification(target);
+  if (target.name === "category") updateClassification(target);
+  if (target.name === "level" && target.form?.dataset.task === "suggest-category")
+    updateSuggestionLevel(target);
   if (target.matches("[data-actor]")) {
     community.actor = target.value;
     saveCommunity();
@@ -496,13 +613,21 @@ if (document.body.dataset.page === "screens") {
   setInterval(() => {
     const now = Date.now();
     const expired = community.entries.some(
-      (e) => e.end > lastCheck && e.end <= now,
+      (e) =>
+        !e.closedAt &&
+        e.end > lastCheck &&
+        e.end <= now &&
+        (!pagePath ||
+          pagePath === "home" ||
+          pagePath === "profile" ||
+          pagePath === "post/" + e.id ||
+          (e.kind === "fund" && pagePath === "funds") ||
+          (e.kind === "auction" && pagePath.startsWith("auctions/"))),
     );
     lastCheck = now;
     if (
       expired &&
-      !pagePath.startsWith("new/") &&
-      !pagePath.startsWith("edit/")
+      !document.querySelector('dialog[open]:not(:has([data-task="close-auction"]))')
     )
       route();
   }, 1000);

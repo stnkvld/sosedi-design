@@ -1,32 +1,46 @@
 /* Each path belongs to one catalog and has exactly two levels. */
-const starterPaths = {
-  service: [
-    ["Питомцы", "Выгул собак"],
-    ["Питомцы", "Передержка"],
-    ["Ремонт", "Велосипеды"],
-    ["Ремонт", "Бытовая техника"],
-  ],
-  place: [
-    ["Прогулки", "Парки и тропы"],
-    ["Прогулки", "Набережные"],
-    ["Кафе", "Кофейни"],
-    ["Здоровье", "Врачи"],
-    ["Здоровье", "Клиники"],
-  ],
+const itemCategories = {
+  "Дом и сад": ["Мебель", "Сад и растения", "Посуда и быт"],
+  Техника: ["Электроника", "Бытовая техника"],
+  "Детские вещи": ["Игрушки", "Одежда и обувь"],
+  "Спорт и досуг": ["Велосипеды", "Спортивный инвентарь", "Книги и игры"],
 };
-const catalogRoute = (kind) => (kind === "service" ? "catalog" : "places");
+const starterCategories = {
+  service: {
+    Питомцы: ["Выгул собак", "Передержка"],
+    Ремонт: ["Велосипеды", "Бытовая техника"],
+    "Дом и участок": ["Уборка", "Садовые работы"],
+    Обучение: ["Репетиторы", "Занятия для детей"],
+  },
+  place: {
+    Прогулки: ["Парки и тропы", "Набережные"],
+    Кафе: ["Кофейни", "Семейные кафе"],
+    Здоровье: ["Врачи", "Клиники"],
+    Покупки: ["Продукты", "Товары для дома"],
+  },
+  give: itemCategories,
+  sale: itemCategories,
+  auction: itemCategories,
+};
+const catalogActions = {
+  service: "Предложить услугу",
+  place: "Добавить рекомендацию",
+  give: "Отдать вещь",
+  sale: "Разместить объявление",
+  auction: "Выставить вещь",
+};
 function catalogTree(kind) {
-  const tree = new Map();
-  function add(category, subcategory) {
-    if (!category || !subcategory) return;
-    if (!tree.has(category)) tree.set(category, new Set());
-    tree.get(category).add(subcategory);
-  }
-  starterPaths[kind].forEach(([category, subcategory]) =>
-    add(category, subcategory),
+  const tree = new Map(
+    Object.entries(starterCategories[kind]).map(([category, children]) => [
+      category,
+      new Set(children),
+    ]),
   );
-  for (const p of [...community.entries, ...community.catalogPaths]) {
-    if (p.kind === kind) add(p.category, p.subcategory);
+  tree.set("Другое", new Set(["Другое"]));
+  for (const path of community.catalogPaths) {
+    if (path.kind !== kind || !path.category || !path.subcategory) continue;
+    if (!tree.has(path.category)) tree.set(path.category, new Set());
+    tree.get(path.category).add(path.subcategory);
   }
   return tree;
 }
@@ -40,12 +54,12 @@ const alphabetic = (labels) =>
   [...labels].sort((a, b) => a.localeCompare(b, "ru"));
 function catalogPath(kind, ...parts) {
   return [
-    catalogRoute(kind),
+    catalogRoutes[kind],
     ...parts.filter(Boolean).map(encodeURIComponent),
   ].join("/");
 }
 function catalogBody(kind, category = "", subcategory = "") {
-  const root = catalogRoute(kind);
+  const root = catalogRoutes[kind];
   const tree = catalogTree(kind);
   const children = tree.get(category);
   if ((category && !children) || (subcategory && !children?.has(subcategory))) {
@@ -54,7 +68,7 @@ function catalogBody(kind, category = "", subcategory = "") {
       linkButton("К категориям", go(root), true),
     );
   }
-  const heading = directories.find((row) => row[0] === root)[2];
+  const heading = directories.find(([route]) => route === root)[2];
   const items = published().filter((e) => e.kind === kind);
   const names = subcategory ? [] : alphabetic(children || tree.keys());
   const parent = subcategory ? category : heading;
@@ -104,20 +118,19 @@ function catalogBody(kind, category = "", subcategory = "") {
           section(category ? "Подкатегории" : "Категории") +
           '<div class="list-panel">' +
           options.join("") +
-          "</div></div>",
+          "</div>" +
+          suggestCategoryButton(kind, category) +
+          "</div>",
     !category && kind === "service"
       ? '<div class="feed-list" data-results hidden></div>'
       : "",
-    linkButton(
-      kind === "service" ? "Предложить услугу" : "Добавить рекомендацию",
-      go(formPath),
-    ),
+    linkButton(catalogActions[kind], go(formPath)),
   );
 }
-function levelSelect(label, name, names, current, createLabel) {
+function levelSelect(label, name, names, current, disabled = false) {
   const opts = alphabetic(names).map(
     (n) =>
-      '<option value="pick:' +
+      '<option value="' +
       esc(n) +
       '"' +
       (n === current ? " selected" : "") +
@@ -132,43 +145,24 @@ function levelSelect(label, name, names, current, createLabel) {
     name +
     '" aria-label="' +
     label +
-    '" required><option value="">Выберите из списка</option>' +
+    '"' +
+    (disabled ? " disabled" : "") +
+    ' required><option value="">Выберите из списка</option>' +
     opts.join("") +
-    '<option value="new">＋ ' +
-    createLabel +
-    "</option></select></label>"
+    "</select></label>"
   );
 }
-function newLabelField(label, name) {
+function suggestCategoryButton(kind, category = "") {
   return (
-    '<div hidden data-field="' +
-    name +
-    '">' +
-    input(label, name, "text", 'disabled maxlength="80"') +
-    "</div>"
+    '<button class="btn alt" type="button" data-suggest-category="' +
+    kind +
+    '" data-parent-category="' +
+    esc(category) +
+    '">Предложить новую категорию</button>'
   );
 }
 function subcategoryFields(names, selected = "") {
-  if (!names.size) {
-    return (
-      '<input type="hidden" name="subcategory" value="new">' +
-      input(
-        "Название новой подкатегории",
-        "newSubcategory",
-        "text",
-        'maxlength="80"',
-      )
-    );
-  }
-  return (
-    levelSelect(
-      "Подкатегория",
-      "subcategory",
-      names,
-      selected,
-      "Новая подкатегория",
-    ) + newLabelField("Название новой подкатегории", "newSubcategory")
-  );
+  return levelSelect("Подкатегория", "subcategory", names, selected);
 }
 function classificationFields(kind, category = "", subcategory = "") {
   const tree = catalogTree(kind);
@@ -177,80 +171,113 @@ function classificationFields(kind, category = "", subcategory = "") {
     '<div class="block catalog-fields" data-kind="' +
     kind +
     '">' +
-    levelSelect(
-      "Категория",
-      "category",
-      tree.keys(),
-      current,
-      "Новая категория",
-    ) +
-    newLabelField("Название новой категории", "newCategory") +
+    levelSelect("Категория", "category", tree.keys(), current) +
     '<div class="block" data-subcategory>' +
     (current ? subcategoryFields(tree.get(current), subcategory) : "") +
-    "</div></div>"
+    "</div>" +
+    suggestCategoryButton(kind, current) +
+    "</div>"
   );
-}
-function formLabel(form, selectName, inputName) {
-  const choice = form.elements[selectName]?.value || "";
-  return cleanLabel(
-    choice === "new" ? form.elements[inputName].value : choice.slice(5),
-  );
-}
-function toggleNewLabel(form, name, show) {
-  const field = form.elements[name];
-  field.closest("[data-field]").hidden = !show;
-  field.disabled = !show;
 }
 function updateClassification(target) {
   const group = target.closest(".catalog-fields");
   if (!group) return;
-  const f = target.form;
-  if (target.name === "subcategory") {
-    toggleNewLabel(f, "newSubcategory", target.value === "new");
-    return;
-  }
-  if (target.name !== "category" && target.name !== "newCategory") return;
-  if (target.name === "category") {
-    toggleNewLabel(f, "newCategory", target.value === "new");
-    if (target.value === "new") f.elements.newCategory.focus();
-  }
-  const cat = formLabel(f, "category", "newCategory");
-  const tree = catalogTree(group.dataset.kind);
-  const existing = existingLabel(tree.keys(), cat);
-  const container = group.querySelector("[data-subcategory]");
-  // Preserve a typed child while the resident is still typing its new parent.
-  const key = !cat ? "" : existing ? "pick:" + existing : "new";
-  if (target.name === "newCategory" && container.dataset.parent === key) return;
-  container.dataset.parent = key;
-  container.innerHTML = cat
-    ? subcategoryFields(tree.get(existing) || new Set())
+  const children = catalogTree(group.dataset.kind).get(target.value);
+  group.querySelector("[data-subcategory]").innerHTML = children
+    ? subcategoryFields(children)
     : "";
+  group.querySelector("[data-suggest-category]").dataset.parentCategory =
+    target.value;
 }
 function readClassification(f, kind) {
-  const category = formLabel(f, "category", "newCategory");
-  const subcategory = formLabel(f, "subcategory", "newSubcategory");
-  if (!category || !subcategory)
-    throw Error("Укажите категорию и подкатегорию.");
-  const tree = catalogTree(kind);
-  const parent = existingLabel(tree.keys(), category) || category;
-  return {
-    category: parent,
-    subcategory:
-      existingLabel(tree.get(parent) || [], subcategory) || subcategory,
-  };
+  const category = f.elements.category.value;
+  const subcategory = f.elements.subcategory?.value;
+  if (!catalogTree(kind).get(category)?.has(subcategory))
+    throw Error("Выберите категорию и подкатегорию из справочника.");
+  return { category, subcategory };
 }
-function rememberPath(kind, path) {
-  if (
-    !community.catalogPaths.some(
-      (p) =>
-        p.kind === kind &&
-        p.category === path.category &&
-        p.subcategory === path.subcategory,
-    )
-  )
+
+function categorySuggestionForm(kind, parent) {
+  return form(
+    "suggest-category",
+    kind,
+    '<label class="field"><span>Что предложить</span><select name="level">' +
+      '<option value="category">Категорию</option><option value="subcategory"' +
+      (parent ? " selected" : "") +
+      ">Подкатегорию</option></select></label>" +
+      '<div data-suggestion-parent' +
+      (parent ? "" : " hidden") +
+      ">" +
+      levelSelect(
+        "Родительская категория",
+        "parent",
+        catalogTree(kind).keys(),
+        parent,
+        !parent,
+      ) +
+      "</div>" +
+      input("Название", "name", "text", 'maxlength="80"'),
+    "Отправить модератору",
+  );
+}
+function updateSuggestionLevel(select) {
+  const isSubcategory = select.value === "subcategory";
+  select.form.querySelector("[data-suggestion-parent]").hidden = !isSubcategory;
+  select.form.elements.parent.disabled = !isSubcategory;
+}
+function categoryAlreadyExists(kind, parent, name) {
+  const tree = catalogTree(kind);
+  return existingLabel(parent ? tree.get(parent) || [] : tree.keys(), name);
+}
+function submitCategorySuggestion(kind, data) {
+  const name = cleanLabel(data.name);
+  const parent = data.level === "subcategory" ? data.parent : "";
+  if (!name || name.length > 80) throw Error("Введите название до 80 символов.");
+  if (data.level === "subcategory" && !catalogTree(kind).has(parent))
+    throw Error("Выберите родительскую категорию.");
+  if (categoryAlreadyExists(kind, parent, name))
+    throw Error("Такое название уже есть в справочнике.");
+  const pending = community.categorySuggestions.filter(
+    (s) => !s.status && s.kind === kind && s.parent === parent,
+  );
+  if (existingLabel(pending.map((s) => s.name), name))
+    throw Error("Такое предложение уже на рассмотрении.");
+  community.categorySuggestions.push({
+    id: newId(),
+    kind,
+    parent,
+    name,
+    author: community.actor,
+  });
+}
+function reviewCategorySuggestion(id, approve) {
+  const suggestion = community.categorySuggestions.find((s) => s.id === id);
+  if (!suggestion || suggestion.status || !person().moderator) return false;
+  const { kind, parent, name } = suggestion;
+  if (approve && !categoryAlreadyExists(kind, parent, name)) {
     community.catalogPaths.push({
       kind,
-      category: path.category,
-      subcategory: path.subcategory,
+      category: parent || name,
+      subcategory: parent ? name : "Другое",
     });
+  }
+  suggestion.status = approve ? "approved" : "rejected";
+  return true;
+}
+function categorySuggestionCard(s) {
+  return (
+    '<article class="block suggestion-card">' +
+    chip(s.parent ? "Подкатегория" : "Категория", kinds[s.kind].color) +
+    "<strong>" +
+    esc(s.name) +
+    "</strong>" +
+    infoBox(
+      row("Раздел", kinds[s.kind].section),
+      s.parent ? row("Родительская категория", esc(s.parent)) : "",
+      row("Автор", esc(residentName(s.author))),
+    ) +
+    action("Одобрить и опубликовать", "approve-category", s.id) +
+    action("Отклонить", "reject-category", s.id, true) +
+    "</article>"
+  );
 }

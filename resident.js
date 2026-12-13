@@ -36,7 +36,7 @@ const ownerAvatar = () =>
   '<a class="avatar" aria-label="Мой профиль" href="' +
   go("profile") +
   '">' +
-  person().initials +
+  esc(profileInitials(residentProfile(community.actor))) +
   "</a>";
 function teaser(e) {
   switch (e.kind) {
@@ -46,20 +46,20 @@ function teaser(e) {
       return (e.found ? "Найден · " : "") + e.where;
     case "fund":
       return kindStatus(e) + " · " + money(e.raised) + " из " + money(e.goal);
-    case "auction":
-      return (
-        (openAuction(e)
-          ? e.bids.length
-            ? "Ставка "
-            : "Старт "
-          : "Завершён · ") + money(e.bids.at(-1)?.amount ?? 1)
-      );
+    case "auction": {
+      const last = e.bids.at(-1);
+      if (!openAuction(e))
+        return "Завершён · " + (last ? money(last.amount) : "Без ставок");
+      return last ? "Ставка " + money(last.amount) : "Старт " + money(1);
+    }
     case "service":
       return e.price;
     case "place":
       return e.category;
     case "give":
       return kindStatus(e);
+    case "sale":
+      return e.sold ? "Продано · " + money(e.price) : money(e.price);
     default:
       return e.text;
   }
@@ -122,7 +122,40 @@ function feature(e) {
     "</span></span></a>"
   );
 }
+const feedKindLabels = {
+  news: "Новости",
+  lost: "Объявления о пропаже",
+  sale: "Продажа",
+  auction: "Аукционы",
+  give: "Отдам бесплатно",
+  pet: "Питомцы",
+  service: "Услуги соседей",
+  fund: "Сборы",
+  place: "Рекомендации и места",
+};
+function feedFilterForm() {
+  const hidden = hiddenFeedKinds();
+  const options = Object.entries(feedKindLabels).map(
+    ([kind, label]) =>
+      '<label class="feed-filter-option"><span>' +
+      kindIcon(kind) +
+      label +
+      '</span><input type="checkbox" name="feed-kind" value="' +
+      kind +
+      '"' +
+      (hidden.includes(kind) ? "" : " checked") +
+      "></label>",
+  );
+  return form(
+    "feed-filter",
+    community.actor,
+    '<div class="feed-filter-options">' + options.join("") + "</div>",
+    "Применить",
+  );
+}
 function homeBody() {
+  const hidden = hiddenFeedKinds();
+  const feed = published().filter((e) => !hidden.includes(e.kind));
   return block(
     '<div class="village-head"><div>' +
       cap("Мой посёлок") +
@@ -133,9 +166,26 @@ function homeBody() {
       "</div>",
     feature(bannerEvent()),
     '<div class="feed-heading"><h3>Лента посёлка</h3>' +
-      icon("clock", 16) +
+      '<button class="feed-filter-button" type="button" data-do="filter-feed" aria-haspopup="dialog"' +
+      (hidden.length ? ' aria-description="Скрыто типов: ' + hidden.length + '"' : "") +
+      ">" +
+      icon("filter", 17) +
+      "Фильтр ленты" +
+      (hidden.length ? '<i aria-hidden="true"></i>' : "") +
+      "</button>" +
       "</div>",
-    '<div class="feed-list">' + published().map(feedCard).join("") + "</div>",
+    '<div class="feed-list" data-home-feed>' +
+      (feed.length
+        ? feed.map(feedCard).join("")
+        : notice(
+            hidden.length
+              ? "Нет публикаций выбранных типов"
+              : "Публикаций пока нет",
+          )) +
+      "</div>",
+    !feed.length && hidden.length
+      ? action("Показать все типы", "reset-feed", "", true)
+      : "",
   );
 }
 const directories = [
@@ -143,6 +193,7 @@ const directories = [
   ["catalog", "service", "Услуги соседей"],
   ["funds", "fund", "Сборы"],
   ["give", "give", "Отдам бесплатно"],
+  ["sale", "sale", "Продажа"],
   ["auctions", "auction", "Аукционы"],
   ["places", "place", "Рекомендации и места"],
   ["news", "news", "Новости"],
@@ -188,6 +239,7 @@ function createMenu() {
               service: "Предложить услугу",
               fund: "Открыть сбор",
               give: "Отдать вещь",
+              sale: "Продать по фиксированной цене",
               auction: "Выставить на аукцион",
               place: "Посоветовать место или специалиста",
               news: "Опубликовать новость",
@@ -293,9 +345,9 @@ function welcomeBody() {
       "Подтвердите, что живёте здесь, чтобы открыть ленту своего посёлка.",
     ),
     '<div class="account-row"><span class="avatar">' +
-      person().initials +
+      esc(profileInitials(person())) +
       "</span><div><b>" +
-      person().name +
+      esc(profileName(person())) +
       "</b><small>Аккаунт Telegram</small></div></div>",
     action("Я живу в этом посёлке", "join", ""),
   );
@@ -304,14 +356,15 @@ function profileBody() {
   const mine = community.entries.filter(isOwner).sort(byNewest);
   return block(
     '<div class="profile-head"><span class="avatar">' +
-      person().initials +
+      esc(profileInitials(residentProfile(community.actor))) +
       "</span>" +
-      title(person().name, village) +
+      title(esc(residentName(community.actor)), village) +
       "</div>",
     person().editor ? badge("Автор новостей") : "",
     person().moderator
       ? linkButton("Открыть модерацию", go("moderation"), true)
       : "",
+    linkButton("Редактировать профиль", go("edit-profile"), true),
     form(
       "profile-contact",
       community.actor,
@@ -320,6 +373,31 @@ function profileBody() {
     ),
     section("Мои публикации", smallLink("Добавить", "create")),
     ...mine.map(feedCard),
+  );
+}
+function profileEditBody() {
+  const { firstName, lastName } = residentProfile(community.actor);
+  return block(
+    title("Редактировать профиль", "Это имя увидят соседи в приложении."),
+    form(
+      "profile-name",
+      community.actor,
+      input(
+        "Имя",
+        "firstName",
+        "text",
+        'autocomplete="given-name" maxlength="80" value="' + esc(firstName) + '"',
+      ) +
+        input(
+          "Фамилия (необязательно)",
+          "lastName",
+          "text",
+          'autocomplete="family-name" maxlength="80" value="' + esc(lastName) + '"',
+          false,
+        ),
+      "Сохранить",
+    ),
+    linkButton("Отмена", go("profile"), true),
   );
 }
 function navigation(s) {
